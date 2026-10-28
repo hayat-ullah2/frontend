@@ -204,6 +204,84 @@ const nextConfig: NextConfig = {
         destination: "/blog/ai-tools-for-small-business",
         permanent: true,
       },
+
+      // ── Newly confirmed 404 blog URLs from the SEO team ───────────────
+      // Destinations are live published articles; Astra URLs remain on hold.
+      {
+        source: "/blog/kepler-vs-cursor",
+        destination: "/blog/kepler-ai-coding",
+        permanent: true,
+      },
+      {
+        source: "/blog/kepler-developer-tools",
+        destination: "/blog/kepler-ai-coding",
+        permanent: true,
+      },
+      {
+        source: "/blog/setup-gitkraken-kepler",
+        destination: "/blog/gitkraken-kepler-tutorial",
+        permanent: true,
+      },
+      {
+        source: "/blog/gitkraken-for-teams",
+        destination: "/blog/gitkraken-kepler-tutorial",
+        permanent: true,
+      },
+      {
+        source: "/blog/10-best-ai-seo-tools-in-2026",
+        destination: "/blog/best-ai-seo-tools",
+        permanent: true,
+      },
+      {
+        source: "/blog/7-best-free-ai-image-generators-no-watermark",
+        destination: "/blog/ai-image-generator-pricing",
+        permanent: true,
+      },
+      {
+        source: "/blog/best-ai-note-takers-for-meetings-compared",
+        destination: "/blog/google-notebooklm-review",
+        permanent: true,
+      },
+      {
+        source: "/blog/10-ai-tools-every-small-business-should-use",
+        destination: "/blog/ai-tools-for-small-business",
+        permanent: true,
+      },
+      {
+        source: "/blog/how-to-automate-your-inbox-with-ai-step-by-step",
+        destination: "/blog/automate-your-inbox-with-ai",
+        permanent: true,
+      },
+      {
+        source: "/blog/best-free-ai-productivity-tools-in-2026",
+        destination: "/blog/free-ai-productivity-tools",
+        permanent: true,
+      },
+      {
+        source: "/blog/ideogram-4-0-vs-nano-banana-2",
+        destination: "/blog/ideogram-v4-vs-nano-banana-2",
+        permanent: true,
+      },
+      {
+        source: "/blog/flux-2-vs-midjourney-for-product-photos",
+        destination: "/blog/flux2-vs-midjourney-for-product-photos",
+        permanent: true,
+      },
+      {
+        source: "/blog/-gpt-image-2-vs-nano-banana-pro",
+        destination: "/blog/gpt-image-2-vs-nano-banana-pro",
+        permanent: true,
+      },
+      {
+        source: "/blog/github-copilot-vs-cursor-the-honest-comparison",
+        destination: "/blog/github-copilot-vs-cursor",
+        permanent: true,
+      },
+      {
+        source: "/blog/the-9-best-ai-writing-tools-in-2026-tested",
+        destination: "/blog/the-9-best-ai-writing-tools-in-2026",
+        permanent: true,
+      },
     ];
   },
 };
