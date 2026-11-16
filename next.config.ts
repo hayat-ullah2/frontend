@@ -206,10 +206,28 @@ const nextConfig: NextConfig = {
       },
 
       // ── Newly confirmed 404 blog URLs from the SEO team ───────────────
-      // Destinations are live published articles; Astra URLs remain on hold.
+      // Destinations are live published articles.
       {
         source: "/blog/kepler-vs-cursor",
         destination: "/blog/kepler-ai-coding",
+        permanent: true,
+      },
+
+      // ── GPT-6 Astra: dead sub-URLs → the live Astra article ───────────
+      // `/blog/gpt-6-astra` and `/blog/gpt-6-astra-pricing` were linked
+      // internally but never published as their own pages (both verified
+      // 404). The live, canonical Astra article is `gpt-6-astra-features`
+      // (verified 200). Internal links in the source articles are also
+      // repointed directly, so these redirects only backstop external/GSC
+      // hits — no internal link should rely on the hop.
+      {
+        source: "/blog/gpt-6-astra",
+        destination: "/blog/gpt-6-astra-features",
+        permanent: true,
+      },
+      {
+        source: "/blog/gpt-6-astra-pricing",
+        destination: "/blog/gpt-6-astra-features",
         permanent: true,
       },
       {
