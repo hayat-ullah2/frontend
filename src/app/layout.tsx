@@ -59,6 +59,12 @@ export const metadata: Metadata = {
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
   },
+  // Site-ownership verification tags. `other` renders a raw
+  // <meta name="..." content="..."> — used here for ChatGPT / OpenAI
+  // business-profile verification of nexversal.com.
+  other: {
+    "business-profile-verification": "5wxsN5f8UTINPm_6hHWJTeNN1Ge-0QLD_TJdr1kXZIs",
+  },
 };
 
 export default function RootLayout({
