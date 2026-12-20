@@ -49,7 +49,7 @@ export default function TermsPage() {
       <p>We may update these terms from time to time. Continued use after changes means you accept the updated terms. The &ldquo;Last updated&rdquo; date above shows when they last changed.</p>
 
       <h2>11. Governing law</h2>
-      <p>These terms are governed by the laws of the operator&apos;s jurisdiction, without regard to conflict-of-laws rules. Update this section to name the specific jurisdiction that applies to you.</p>
+      <p>These terms are governed by the laws of the operator&apos;s jurisdiction, without regard to conflict-of-laws rules.</p>
 
       <h2>12. Contact</h2>
       <p>Questions about these terms? Reach us through the <Link href="/contact">contact page</Link>.</p>

@@ -37,9 +37,15 @@ export async function generateMetadata(
     return {
       title: author.name,
       description: author.bio,
+      // Self-referencing canonical (not the root layout's "/"). Author pages
+      // stay noindex on this single-author site — the canonical author
+      // identity/E-E-A-T lives on /about — but we still emit a correct
+      // self-canonical and let crawlers follow the links out.
+      alternates: { canonical: `/author/${id}` },
+      robots: { index: false, follow: true },
     };
   } catch {
-    return { title: "Author" };
+    return { title: "Author", robots: { index: false, follow: true } };
   }
 }
 

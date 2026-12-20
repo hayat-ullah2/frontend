@@ -23,8 +23,34 @@ const nextConfig: NextConfig = {
   // Console. EVERY source below was verified to currently 404, and EVERY
   // destination was verified to currently return 200 — a redirect to a dead
   // page is worse than the original 404 (it hides the error behind a hop).
+  // Stop the Next.js image-optimization proxy from being indexed. GSC was
+  // indexing `/_next/image?url=…` URLs; a noindex response header keeps them
+  // out of the index even if a crawler reaches them. (robots.ts also disallows
+  // the path, but a disallowed URL can still be indexed if linked — the header
+  // is the belt-and-suspenders fix.)
+  async headers() {
+    return [
+      {
+        source: "/_next/image",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ];
+  },
   async redirects() {
     return [
+      // ── Canonical host: www → apex, 308 permanent ──────────────────────
+      // Catches any request arriving on the www host and permanently sends it
+      // to the bare domain. NOTE: if Vercel is configured to redirect the www
+      // domain at the platform edge (default is a 307), that fires *before*
+      // this rule — set www to a 308/permanent redirect in Vercel → Domains,
+      // or point www at the app so this rule applies.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.nexversal.com" }],
+        destination: "https://nexversal.com/:path*",
+        permanent: true,
+      },
+
       // ── Casing / concatenation typos ───────────────────────────────────
       { source: "/Home", destination: "/", permanent: true },
       { source: "/home", destination: "/", permanent: true },
@@ -298,6 +324,15 @@ const nextConfig: NextConfig = {
       {
         source: "/blog/the-9-best-ai-writing-tools-in-2026-tested",
         destination: "/blog/the-9-best-ai-writing-tools-in-2026",
+        permanent: true,
+      },
+
+      // ── Raw DB ObjectId author URL → clean author slug ─────────────────
+      // GSC indexed `/author/<objectId>`. 301 it to the human-readable slug
+      // so the ugly id URL drops out of the index and consolidates.
+      {
+        source: "/author/6a3ec6461d41aa9e2011d07e",
+        destination: "/author/hayat-ullah",
         permanent: true,
       },
     ];

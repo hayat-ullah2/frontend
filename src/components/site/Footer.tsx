@@ -8,9 +8,11 @@ export default async function Footer() {
   // Real categories from the DB — only those with published posts, so the
   // footer never links to empty/placeholder categories.
   const categories = await apiPublicSafe<ApiCategory[]>("/categories", []);
+  // Show every category that has published posts (there are ~9) so the footer
+  // matches the homepage — previously sliced to 6, which dropped "AI for
+  // Business" and "Comparisons".
   const categoryLinks = categories
     .filter((c) => (c.postCount ?? 0) > 0)
-    .slice(0, 6)
     .map((c) => ({ href: `/category/${c.slug}`, label: c.name }));
 
   const cols = [

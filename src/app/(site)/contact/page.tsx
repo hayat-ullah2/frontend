@@ -6,12 +6,13 @@ import {
   Mail,
   Phone,
   Sparkles,
-  Twitter,
 } from "@/components/Icon";
 
 export const metadata: Metadata = {
   title: "Contact",
   description: "Get in touch with the Nexversal team.",
+  // Self-referencing canonical (otherwise inherits root layout's "/").
+  alternates: { canonical: "/contact" },
 };
 
 const faqs = [
@@ -92,13 +93,22 @@ export default function ContactPage() {
               The same Nexversal, in shorter form.
             </p>
             <div className="mt-4 flex items-center gap-2">
-              <a className="btn-ghost p-2" href="#" aria-label="Twitter">
-                <Twitter size={16} />
-              </a>
-              <a className="btn-ghost p-2" href="#" aria-label="GitHub">
+              <a
+                className="btn-ghost p-2"
+                href="https://github.com/hayat-ullah2"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Nexversal on GitHub"
+              >
                 <Github size={16} />
               </a>
-              <a className="btn-ghost p-2" href="#" aria-label="LinkedIn">
+              <a
+                className="btn-ghost p-2"
+                href="https://www.linkedin.com/in/hayat-ullah-dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Nexversal on LinkedIn"
+              >
                 <Linkedin size={16} />
               </a>
             </div>

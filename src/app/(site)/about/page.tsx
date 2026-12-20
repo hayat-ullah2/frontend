@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "About",
   description:
     "Nexversal is an independent publication about AI tools and software, founded and edited by Hayat Ullah. Learn our mission, editorial principles and how we research.",
+  // Self-referencing canonical — without this the page inherits the root
+  // layout's `canonical: "/"` and wrongly points at the homepage.
+  alternates: { canonical: "/about" },
 };
 
 const helps = [

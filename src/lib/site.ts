@@ -47,3 +47,15 @@ export const absoluteUrl = (path: string) => {
   if (!path) return SITE_URL;
   return path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 };
+
+// Clamp a <title> to the ~60 chars Google renders, trimming on a word boundary
+// so it never cuts off mid-word. Long article titles were previously truncated
+// mid-sentence by the browser; we control the cut point instead. No ellipsis —
+// a trailing "…" in a <title> looks broken in the SERP.
+export const clampMetaTitle = (title: string, max = 60): string => {
+  const t = title.trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).replace(/[\s:–-]+$/, "");
+};

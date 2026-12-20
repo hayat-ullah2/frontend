@@ -19,7 +19,7 @@ import { apiPublic, apiPublicSafe } from "@/lib/apiServer";
 import { ApiError } from "@/lib/api";
 import type { ApiComment, ApiPost } from "@/lib/models";
 import { blogPostingSchema, breadcrumbSchema, faqSchema } from "@/lib/schema";
-import { SITE_AUTHOR_INFO, SITE_NAME, absoluteUrl } from "@/lib/site";
+import { SITE_AUTHOR_INFO, SITE_NAME, absoluteUrl, clampMetaTitle } from "@/lib/site";
 
 // P4.14 — Regenerate an individual post every 5 minutes (also revalidated on
 // demand via /api/revalidate when the admin edits/publishes).
@@ -45,7 +45,10 @@ export async function generateMetadata(
     const url = absoluteUrl(`/blog/${slug}`);
     const cover = post.cover ? [post.cover] : [absoluteUrl(`/blog/${slug}/opengraph-image`)];
     return {
-      title: post.title,
+      // `absolute` skips the "· Nexversal" template suffix (which pushed long
+      // article titles past 60 chars) and we clamp on a word boundary so the
+      // SERP title never cuts off mid-word.
+      title: { absolute: clampMetaTitle(post.title) },
       description: post.excerpt,
       // Honor an explicit canonical (localized variants point back to the
       // original to avoid duplicate-content issues); otherwise self-canonical.
