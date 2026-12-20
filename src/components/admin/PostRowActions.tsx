@@ -95,6 +95,12 @@ export default function PostRowActions({
       </Link>
       <Link
         href={`/admin/blogs/${slug}/edit`}
+        // prefetch={false}: the editor MUST always load live DB content. With
+        // prefetch on, Next caches the editor's server render in the client
+        // Router Cache, so after saving and reopening you'd get the stale
+        // pre-edit copy — the "save doesn't persist" bug. (The write itself is
+        // fine; this was a client-cache read, verified via API round-trip.)
+        prefetch={false}
         className="w-8 h-8 rounded-lg border border-white/5 hover:bg-white/5 grid place-items-center text-foreground-muted"
         aria-label="Edit"
         title={error ?? "Edit post"}

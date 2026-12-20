@@ -9,7 +9,7 @@ import RichTextEditor, { type RichTextEditorHandle } from "@/components/admin/Ri
 import SeoPanel from "@/components/admin/SeoPanel";
 import { ApiError } from "@/lib/api";
 import type { ApiAffiliateLink, ApiCategory, ApiPost, ApiTag } from "@/lib/models";
-import { analyzeSeoRemote, createPost, updatePost, type PostInput } from "@/lib/posts";
+import { analyzeSeoRemote, createPost, getPost, updatePost, type PostInput } from "@/lib/posts";
 import { uploadImage } from "@/lib/uploads";
 import { analyzeSeo, type SeoAnalysis } from "@/lib/seo/engine";
 import {
@@ -334,6 +334,20 @@ export default function PostForm({
       const post = isEdit
         ? await updatePost(initial!.slug, payload)
         : await createPost(payload);
+
+      // Read-back verification: a 2xx from PATCH is not proof the content hit
+      // the database. Re-fetch the post and confirm the server actually stored
+      // what we sent. Only then is it safe to say "Saved". If it doesn't match,
+      // show an error and keep the editor open with the user's text intact —
+      // never a false "Saved".
+      const saved = await getPost(post.slug);
+      if ((saved.content ?? "") !== payload.content) {
+        setError(
+          "Your changes were not confirmed saved — the server did not store the latest content. Your text is still here; please try again.",
+        );
+        return;
+      }
+
       setSuccess(
         isEdit
           ? "Post updated."

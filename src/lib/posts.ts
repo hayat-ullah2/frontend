@@ -58,6 +58,10 @@ export function createPost(input: PostInput) {
 export function updatePost(slug: string, input: Partial<PostInput>) {
   return api<ApiPost>(`/posts/${slug}`, { method: "PATCH", json: input });
 }
+/** Read a single post back from the API (used to verify a save persisted). */
+export function getPost(slug: string) {
+  return api<ApiPost>(`/posts/${slug}`);
+}
 export function deletePost(slug: string) {
   return api<{ success: true }>(`/posts/${slug}`, { method: "DELETE" });
 }
