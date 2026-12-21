@@ -304,3 +304,41 @@ body {
   animation: shimmer 1.4s linear infinite;
   border-radius: 0.5rem;
 }
+
+/* ── Tables (shared by the TipTap editor AND published articles, so a table
+   created in the editor renders correctly on the public page) ───────────── */
+.prose-article table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1.25rem 0;
+  font-size: 0.95em;
+}
+.prose-article th,
+.prose-article td {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.prose-article th {
+  background: rgba(255, 255, 255, 0.05);
+  font-weight: 600;
+}
+
+/* ── TipTap editor-only chrome ──────────────────────────────────────────── */
+.ProseMirror {
+  outline: none;
+}
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: #8b8b94;
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.ProseMirror .selectedCell {
+  background: rgba(139, 92, 246, 0.18);
+}
+.ProseMirror-selectednode {
+  outline: 2px solid rgba(139, 92, 246, 0.5);
+}

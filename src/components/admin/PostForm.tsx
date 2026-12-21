@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AgentOptimizer from "@/components/admin/AgentOptimizer";
 import ImageUploader from "@/components/admin/ImageUploader";
-import RichTextEditor, { type RichTextEditorHandle } from "@/components/admin/RichTextEditor";
+import RichTextEditor, { type RichTextEditorHandle } from "@/components/admin/TiptapEditor";
 import SeoPanel from "@/components/admin/SeoPanel";
 import { ApiError } from "@/lib/api";
 import type { ApiAffiliateLink, ApiCategory, ApiPost, ApiTag } from "@/lib/models";
