@@ -8,11 +8,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import { Image } from "@tiptap/extension-image";
-import { Placeholder } from "@tiptap/extensions";
+import { Placeholder, CharacterCount } from "@tiptap/extensions";
 import { DragHandle } from "@tiptap/extension-drag-handle-react";
 import { api } from "@/lib/api";
 import type { ApiPost } from "@/lib/models";
@@ -71,6 +71,21 @@ const TiptapEditor = forwardRef<RichTextEditorHandle, Props>(
     // Internal-link search: lazily load published posts the first time the
     // link popup opens, then filter by title as the user types.
     const [posts, setPosts] = useState<Pick<ApiPost, "title" | "slug">[]>([]);
+    // Word count + heading outline (jump-to-section).
+    const [words, setWords] = useState(0);
+    const [outline, setOutline] = useState<{ level: number; text: string; pos: number }[]>([]);
+    const [showOutline, setShowOutline] = useState(false);
+
+    function refreshStats(ed: Editor) {
+      setWords(ed.storage.characterCount?.words?.() ?? 0);
+      const items: { level: number; text: string; pos: number }[] = [];
+      ed.state.doc.descendants((node, pos) => {
+        if (node.type.name === "heading" && (node.attrs.level === 2 || node.attrs.level === 3)) {
+          items.push({ level: node.attrs.level, text: node.textContent || "(untitled)", pos });
+        }
+      });
+      setOutline(items);
+    }
 
     const editor = useEditor({
       immediatelyRender: false,
@@ -85,6 +100,7 @@ const TiptapEditor = forwardRef<RichTextEditorHandle, Props>(
         Image.configure({ HTMLAttributes: { class: "rounded-lg" } }),
         TableKit.configure({ table: { resizable: true } }),
         Placeholder.configure({ placeholder: placeholder ?? "Start writing…" }),
+        CharacterCount,
       ],
       content: value || "",
       editorProps: {
@@ -94,7 +110,11 @@ const TiptapEditor = forwardRef<RichTextEditorHandle, Props>(
         },
         transformPastedHTML: cleanPastedHtml,
       },
-      onUpdate: ({ editor }) => onChange(editor.getHTML()),
+      onCreate: ({ editor }) => refreshStats(editor),
+      onUpdate: ({ editor }) => {
+        onChange(editor.getHTML());
+        refreshStats(editor);
+      },
     });
 
     useImperativeHandle(ref, () => ({
@@ -157,6 +177,11 @@ const TiptapEditor = forwardRef<RichTextEditorHandle, Props>(
     function removeLink() {
       editor?.chain().focus().extendMarkRange("link").unsetLink().run();
       setLinkOpen(false);
+    }
+
+    // Jump the editor to a heading from the outline.
+    function goTo(pos: number) {
+      editor?.chain().focus().setTextSelection(pos + 1).scrollIntoView().run();
     }
 
     // Internal search matches when the URL field holds a plain search term
@@ -263,6 +288,32 @@ const TiptapEditor = forwardRef<RichTextEditorHandle, Props>(
           </DragHandle>
           <EditorContent editor={editor} />
         </div>
+
+        {/* Word count + jump-to-heading outline. */}
+        <div className="mt-2 flex items-center gap-3 text-xs text-foreground-subtle">
+          <span>{words.toLocaleString()} words</span>
+          {outline.length > 0 && (
+            <button type="button" onClick={() => setShowOutline((o) => !o)} className="hover:text-foreground">
+              {showOutline ? "Hide outline" : `Outline (${outline.length})`}
+            </button>
+          )}
+        </div>
+        {showOutline && outline.length > 0 && (
+          <div className="mt-2 max-h-52 overflow-auto rounded-lg border border-white/10 bg-background p-2">
+            {outline.map((h, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => goTo(h.pos)}
+                className={`block w-full truncate rounded px-2 py-1 text-left text-xs hover:bg-white/5 ${
+                  h.level === 3 ? "pl-6 text-foreground-subtle" : "text-foreground-muted"
+                }`}
+              >
+                {h.text}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     );
   },

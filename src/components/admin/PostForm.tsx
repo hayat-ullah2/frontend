@@ -91,6 +91,9 @@ export default function PostForm({
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [versions, setVersions] = useState<PostVersion[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  // The slug of a PUBLISHED post is locked by default — changing it breaks the
+  // live URL (and needs a redirect). The editor must explicitly unlock it.
+  const [slugLocked, setSlugLocked] = useState(isEdit && initial?.status === "published");
 
   // Autosave dirty DRAFTS every 30s. Published posts save manually only, so a
   // half-finished edit never auto-replaces live content.
@@ -137,6 +140,16 @@ export default function PostForm({
     editorRef.current?.setContent(v.content);
     setContent(v.content);
     setShowHistory(false);
+  }
+
+  function moveFaq(i: number, dir: -1 | 1) {
+    setFaqs((s) => {
+      const j = i + dir;
+      if (j < 0 || j >= s.length) return s;
+      const next = [...s];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
   }
   // Preview overlay — renders the current form content like the live article
   // so you can review before publishing.
@@ -603,7 +616,24 @@ export default function PostForm({
               // collapses to a hyphen — matching how `autoSlug` is built.
               onChange={(v) => setSlug(v.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}
               placeholder={autoSlug || "auto-generated-from-title"}
-              hint={`URL: /blog/${slug || autoSlug || "your-slug"}`}
+              disabled={slugLocked}
+              labelRight={
+                isEdit && initial?.status === "published" ? (
+                  <button
+                    type="button"
+                    onClick={() => setSlugLocked((l) => !l)}
+                    className="text-xs text-foreground-subtle hover:text-foreground"
+                    title={slugLocked ? "Changing a published slug breaks the live URL" : "Lock the slug"}
+                  >
+                    {slugLocked ? "🔒 Locked — unlock" : "🔓 Lock"}
+                  </button>
+                ) : undefined
+              }
+              hint={
+                slugLocked
+                  ? `URL: /blog/${slug} — locked (changing it breaks the live URL)`
+                  : `URL: /blog/${slug || autoSlug || "your-slug"}`
+              }
             />
             <Field
               label="Author"
@@ -830,13 +860,33 @@ export default function PostForm({
               <div key={i} className="rounded-xl border border-white/10 p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-foreground-subtle">Q{i + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() => setFaqs((s) => s.filter((_, j) => j !== i))}
-                    className="text-xs text-rose-300 hover:text-rose-200"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={i === 0}
+                      onClick={() => moveFaq(i, -1)}
+                      className="text-xs text-foreground-subtle hover:text-foreground disabled:opacity-30"
+                      title="Move up"
+                    >
+                      ▲
+                    </button>
+                    <button
+                      type="button"
+                      disabled={i === faqs.length - 1}
+                      onClick={() => moveFaq(i, 1)}
+                      className="text-xs text-foreground-subtle hover:text-foreground disabled:opacity-30"
+                      title="Move down"
+                    >
+                      ▼
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFaqs((s) => s.filter((_, j) => j !== i))}
+                      className="text-xs text-rose-300 hover:text-rose-200"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
                 <input
                   value={f.question}
@@ -1076,6 +1126,8 @@ function Field({
   rows,
   hint,
   className,
+  disabled,
+  labelRight,
 }: {
   label: string;
   value: string;
@@ -1086,17 +1138,23 @@ function Field({
   rows?: number;
   hint?: string;
   className?: string;
+  disabled?: boolean;
+  labelRight?: React.ReactNode;
 }) {
-  const common = `w-full bg-background border border-white/10 rounded-xl px-4 py-3 text-sm outline-none placeholder:text-foreground-subtle focus:border-violet-500/40 transition ${className ?? ""}`;
+  const common = `w-full bg-background border border-white/10 rounded-xl px-4 py-3 text-sm outline-none placeholder:text-foreground-subtle focus:border-violet-500/40 transition disabled:opacity-50 disabled:cursor-not-allowed ${className ?? ""}`;
   return (
     <div>
-      <Label>{label}</Label>
+      <div className="flex items-center justify-between">
+        <Label>{label}</Label>
+        {labelRight}
+      </div>
       {as === "textarea" ? (
         <textarea
           rows={rows}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          disabled={disabled}
           className={`${common} resize-none`}
         />
       ) : (
@@ -1105,6 +1163,7 @@ function Field({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          disabled={disabled}
           className={common}
         />
       )}
