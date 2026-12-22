@@ -62,6 +62,21 @@ export function updatePost(slug: string, input: Partial<PostInput>) {
 export function getPost(slug: string) {
   return api<ApiPost>(`/posts/${slug}`);
 }
+
+export type PostVersion = { content: string; title: string; excerpt?: string; savedAt: string };
+
+/** Lightweight autosave — persists content without the publish gate/revalidation. */
+export function autosavePost(
+  slug: string,
+  input: { content?: string; title?: string; excerpt?: string },
+) {
+  return api<{ updatedAt: string }>(`/posts/${slug}/autosave`, { method: "PATCH", json: input });
+}
+
+/** Fetch the last-10 saved version snapshots for the editor's restore panel. */
+export function getVersions(slug: string) {
+  return api<PostVersion[]>(`/posts/${slug}/versions`);
+}
 export function deletePost(slug: string) {
   return api<{ success: true }>(`/posts/${slug}`, { method: "DELETE" });
 }

@@ -7,6 +7,7 @@ import {
 } from "../controllers/comment.controller.js";
 import {
   analyzePostSeo,
+  autosavePost,
   createPost,
   deletePost,
   generateAiSuggestions,
@@ -14,6 +15,7 @@ import {
   generateLocalizedVersion,
   getPost,
   getPostSeoAnalysis,
+  getPostVersions,
   listPosts,
   registerView,
   toggleBookmark,
@@ -80,6 +82,19 @@ router.post("/ai-suggestions", ...canWrite, seoLimiter, asyncHandler(generateAiS
 router.get("/:slug", authOptional, asyncHandler(getPost));
 router.get("/:slug/comments", asyncHandler(listCommentsForPost));
 router.get("/:slug/seo-analysis", ...canWrite, asyncHandler(getPostSeoAnalysis));
+router.get("/:slug/versions", ...canWrite, asyncHandler(getPostVersions));
+
+// Lightweight editor autosave (no publish gate / revalidation / history).
+router.patch(
+  "/:slug/autosave",
+  ...canWrite,
+  validate([
+    body("content").optional().isString(),
+    body("title").optional().isString(),
+    body("excerpt").optional().isString(),
+  ]),
+  asyncHandler(autosavePost),
+);
 
 router.post(
   "/:slug/comments",

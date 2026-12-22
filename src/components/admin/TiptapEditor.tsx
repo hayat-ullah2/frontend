@@ -24,6 +24,7 @@ import type { ApiPost } from "@/lib/models";
 
 export type RichTextEditorHandle = {
   insertHTML: (html: string) => void;
+  setContent: (html: string) => void;
   focus: () => void;
 };
 
@@ -99,6 +100,13 @@ const TiptapEditor = forwardRef<RichTextEditorHandle, Props>(
     useImperativeHandle(ref, () => ({
       insertHTML(html: string) {
         editor?.chain().focus().insertContent(html).run();
+      },
+      // Replace the whole document (used when restoring a version). Emit an
+      // update so the parent's `content` state stays in sync.
+      setContent(html: string) {
+        if (!editor) return;
+        editor.commands.setContent(html);
+        onChange(editor.getHTML());
       },
       focus() {
         editor?.chain().focus().run();

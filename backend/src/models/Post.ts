@@ -98,6 +98,22 @@ const postSchema = new Schema(
       },
     ],
     seoAnalyzedAt: { type: Date },
+
+    // Version history — a snapshot of the post's prior content is pushed here on
+    // every manual save, capped at the last 10. Lets the editor restore an
+    // earlier version. Autosave deliberately does NOT write here (too frequent).
+    versions: {
+      type: [
+        {
+          _id: false,
+          content: String,
+          title: String,
+          excerpt: String,
+          savedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   { timestamps: true },
 );

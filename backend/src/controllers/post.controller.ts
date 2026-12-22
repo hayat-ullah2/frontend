@@ -128,7 +128,8 @@ export async function listPosts(req: Request, res: Response) {
       // `content` field here cuts the list payload by ~98% (each post's HTML
       // is ~80KB), which was bloating the homepage/blog/category RSC payload
       // and tanking FCP/LCP. The single-post endpoint still returns content.
-      .select("-content")
+      // Exclude the heavy body AND version-history snapshots from list views.
+      .select("-content -versions")
       .populate("category", "name slug color")
       .populate("author", "name avatar")
       .populate("tags", "name slug"),
@@ -144,6 +145,9 @@ export async function listPosts(req: Request, res: Response) {
 
 export async function getPost(req: Request, res: Response) {
   const post = await Post.findOne({ slug: req.params.slug })
+    // Version-history snapshots are fetched on demand via /versions, never in
+    // the normal post payload (they'd multiply the response size ~10x).
+    .select("-versions")
     .populate("category", "name slug color")
     .populate("author", "name avatar bio socials")
     .populate("tags", "name slug")
@@ -338,9 +342,20 @@ export async function updatePost(req: Request, res: Response) {
     );
   }
 
+  // Snapshot the pre-edit state into version history (keep the last 10) so the
+  // editor can restore an earlier version. This runs on manual saves only —
+  // autosave uses a separate lightweight path that never touches history.
+  const snapshot = {
+    content: existing.content,
+    title: existing.title,
+    excerpt: existing.excerpt ?? undefined,
+    savedAt: new Date(),
+  };
+  const versions = [snapshot, ...(existing.versions ?? [])].slice(0, 10);
+
   const post = await Post.findOneAndUpdate(
     { slug: req.params.slug },
-    { $set: { ...req.body, ...analysisFields(analysis) } },
+    { $set: { ...req.body, ...analysisFields(analysis), versions } },
     { new: true, runValidators: true },
   );
   if (post) {
@@ -359,6 +374,33 @@ export async function updatePost(req: Request, res: Response) {
     await revalidateForPost(post.slug, previousCat?.slug, cat?.slug);
   }
   res.json({ success: true, data: post });
+}
+
+/**
+ * Lightweight autosave (editor fires this every ~30s on a dirty draft).
+ * Persists only content/title/excerpt — no SEO publish gate, no revalidation,
+ * and no version snapshot (history is for manual saves only). Returns the new
+ * timestamp for the "Draft saved at HH:MM" indicator.
+ */
+export async function autosavePost(req: Request, res: Response) {
+  const update: Record<string, unknown> = {};
+  if (typeof req.body.content === "string" && req.body.content.trim()) update.content = req.body.content;
+  if (typeof req.body.title === "string") update.title = req.body.title;
+  if (typeof req.body.excerpt === "string") update.excerpt = req.body.excerpt;
+  const post = await Post.findOneAndUpdate(
+    { slug: req.params.slug },
+    { $set: update },
+    { new: true },
+  ).select("updatedAt");
+  if (!post) throw ApiError.notFound("Post not found");
+  res.json({ success: true, data: { updatedAt: post.get("updatedAt") } });
+}
+
+/** Saved version history (most recent first) for the editor's restore panel. */
+export async function getPostVersions(req: Request, res: Response) {
+  const post = await Post.findOne({ slug: req.params.slug }).select("versions");
+  if (!post) throw ApiError.notFound("Post not found");
+  res.json({ success: true, data: post.versions ?? [] });
 }
 
 // ── SEO endpoints ───────────────────────────────────────────────────────────

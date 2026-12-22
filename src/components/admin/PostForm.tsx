@@ -9,7 +9,7 @@ import RichTextEditor, { type RichTextEditorHandle } from "@/components/admin/Ti
 import SeoPanel from "@/components/admin/SeoPanel";
 import { ApiError } from "@/lib/api";
 import type { ApiAffiliateLink, ApiCategory, ApiPost, ApiTag } from "@/lib/models";
-import { analyzeSeoRemote, createPost, getPost, updatePost, type PostInput } from "@/lib/posts";
+import { analyzeSeoRemote, autosavePost, createPost, getPost, getVersions, updatePost, type PostInput, type PostVersion } from "@/lib/posts";
 import { uploadImage } from "@/lib/uploads";
 import { analyzeSeo, type SeoAnalysis } from "@/lib/seo/engine";
 import {
@@ -77,6 +77,67 @@ export default function PostForm({
   );
   const [featured, setFeatured] = useState(initial?.featured ?? false);
   const [trending, setTrending] = useState(initial?.trending ?? false);
+
+  // ── Autosave + version history ──────────────────────────────────────────
+  // `lastSavedContent` tracks what's persisted; `liveRef` mirrors the current
+  // form values so the interval/beforeunload handlers read fresh data without
+  // being re-created on every keystroke.
+  const lastSavedContent = useRef(initial?.content ?? "");
+  const liveRef = useRef({ content, title, excerpt });
+  // Keep the live mirror current (updated in an effect, not during render).
+  useEffect(() => {
+    liveRef.current = { content, title, excerpt };
+  });
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [versions, setVersions] = useState<PostVersion[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+
+  // Autosave dirty DRAFTS every 30s. Published posts save manually only, so a
+  // half-finished edit never auto-replaces live content.
+  useEffect(() => {
+    if (!isEdit || status !== "draft") return;
+    const id = setInterval(() => {
+      const { content: c, title: t, excerpt: ex } = liveRef.current;
+      if (c === lastSavedContent.current) return;
+      autosavePost(initial!.slug, { content: c, title: t.trim(), excerpt: ex.trim() || undefined })
+        .then(() => {
+          lastSavedContent.current = c;
+          setLastSaved(new Date());
+        })
+        .catch(() => {});
+    }, 30000);
+    return () => clearInterval(id);
+  }, [isEdit, status, initial]);
+
+  // Warn before leaving the page with unsaved changes.
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (liveRef.current.content !== lastSavedContent.current) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, []);
+
+  async function openHistory() {
+    setShowHistory(true);
+    if (isEdit && versions.length === 0) {
+      try {
+        setVersions(await getVersions(initial!.slug));
+      } catch {
+        /* ignore — panel shows "no versions" */
+      }
+    }
+  }
+  // Load a snapshot into the editor; the user then saves to make it the live
+  // version (which also snapshots the current content, so a restore is undoable).
+  function restoreVersion(v: PostVersion) {
+    editorRef.current?.setContent(v.content);
+    setContent(v.content);
+    setShowHistory(false);
+  }
   // Preview overlay — renders the current form content like the live article
   // so you can review before publishing.
   const [showPreview, setShowPreview] = useState(false);
@@ -347,6 +408,8 @@ export default function PostForm({
         );
         return;
       }
+      // Persisted & confirmed — clear the dirty/unsaved-changes state.
+      lastSavedContent.current = payload.content;
 
       setSuccess(
         isEdit
@@ -390,6 +453,22 @@ export default function PostForm({
             <Link href="/admin/blogs" className="btn-ghost text-sm">
               <ArrowLeft size={14} /> Cancel
             </Link>
+            {isEdit && lastSaved && (
+              <span className="self-center text-xs text-foreground-subtle" title="Draft autosaved">
+                Draft saved at{" "}
+                {lastSaved.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              </span>
+            )}
+            {isEdit && (
+              <button
+                type="button"
+                onClick={openHistory}
+                className="btn-ghost text-sm"
+                title="View and restore earlier saved versions"
+              >
+                History
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowPreview(true)}
@@ -444,6 +523,51 @@ export default function PostForm({
           {success && (
             <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200 text-sm px-4 py-3">
               {success}
+            </div>
+          )}
+
+          {showHistory && (
+            <div className="rounded-xl border border-white/10 bg-background p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-sm font-semibold">
+                  Version history{" "}
+                  <span className="text-foreground-subtle">(last {versions.length})</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowHistory(false)}
+                  className="text-xs text-foreground-subtle hover:text-foreground"
+                >
+                  Close
+                </button>
+              </div>
+              {versions.length === 0 ? (
+                <p className="text-xs text-foreground-subtle">
+                  No saved versions yet — a snapshot is kept each time you save.
+                </p>
+              ) : (
+                <ul className="divide-y divide-white/5">
+                  {versions.map((v, i) => (
+                    <li key={i} className="flex items-center justify-between py-2 text-sm">
+                      <span className="text-foreground-muted">
+                        {new Date(v.savedAt).toLocaleString([], {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => restoreVersion(v)}
+                        className="btn-ghost text-xs"
+                      >
+                        Restore
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
