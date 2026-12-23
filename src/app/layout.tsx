@@ -6,6 +6,7 @@ import CookieConsent from "@/components/site/CookieConsent";
 import GoogleAnalyticsConsent from "@/components/site/GoogleAnalyticsConsent";
 import GoogleTagManagerConsent from "@/components/site/GoogleTagManagerConsent";
 import AdsScript from "@/components/site/monetize/AdsScript";
+import MonetagScript from "@/components/site/monetize/MonetagScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
@@ -96,6 +97,7 @@ export default function RootLayout({
         <AnalyticsTracker />
         <CookieConsent />
         <AdsScript />
+        <MonetagScript />
         {gaId ? <GoogleAnalyticsConsent gaId={gaId} /> : null}
         {gtmId ? <GoogleTagManagerConsent gtmId={gtmId} /> : null}
       </body>
