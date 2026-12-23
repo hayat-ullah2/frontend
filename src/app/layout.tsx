@@ -60,10 +60,11 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
   },
   // Site-ownership verification tags. `other` renders a raw
-  // <meta name="..." content="..."> — used here for ChatGPT / OpenAI
-  // business-profile verification of nexversal.com.
+  // <meta name="..." content="..."> — ChatGPT/OpenAI business-profile and
+  // Monetag publisher verification for nexversal.com.
   other: {
     "business-profile-verification": "5wxsN5f8UTINPm_6hHWJTeNN1Ge-0QLD_TJdr1kXZIs",
+    monetag: "8d59ff89456ac018893769d3746fa136",
   },
 };
 
