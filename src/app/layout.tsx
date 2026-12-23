@@ -6,7 +6,6 @@ import CookieConsent from "@/components/site/CookieConsent";
 import GoogleAnalyticsConsent from "@/components/site/GoogleAnalyticsConsent";
 import GoogleTagManagerConsent from "@/components/site/GoogleTagManagerConsent";
 import AdsScript from "@/components/site/monetize/AdsScript";
-import MonetagScript from "@/components/site/monetize/MonetagScript";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
@@ -91,13 +90,27 @@ export default function RootLayout({
           title={`${SITE_NAME} RSS Feed`}
           href={`${SITE_URL}/feed.xml`}
         />
+        {/*
+          Monetag MultiTag loader (zone 326978) — rendered as a plain async
+          <script> in the server HTML so Monetag's verification bot (and ad
+          loader) finds it. `next/script` injects client-side, which the bot
+          can't see. Production only; async so it never blocks render. The push
+          service-worker file is intentionally NOT installed (no push ads).
+        */}
+        {process.env.NODE_ENV === "production" && (
+          <script
+            src="https://quge5.com/88/tag.min.js"
+            data-zone="326978"
+            data-cfasync="false"
+            async
+          />
+        )}
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
         <AnalyticsTracker />
         <CookieConsent />
         <AdsScript />
-        <MonetagScript />
         {gaId ? <GoogleAnalyticsConsent gaId={gaId} /> : null}
         {gtmId ? <GoogleTagManagerConsent gtmId={gtmId} /> : null}
       </body>
